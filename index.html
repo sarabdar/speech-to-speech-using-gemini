@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Live - Multimodal AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@300;400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4285f4;
+            --primary-glow: rgba(66, 133, 244, 0.5);
+            --bg: #050505;
+            --card-bg: rgba(20, 20, 20, 0.8);
+            --text: #ffffff;
+            --text-dim: #b0b0b0;
+            --accent: #8ab4f8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #050505 100%);
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #fff, #8ab4f8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 2rem;
+            text-align: center;
+            z-index: 1;
+        }
+
+        .status-container {
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #ff4444;
+            box-shadow: 0 0 10px #ff4444;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.connected {
+            background-color: #00c851;
+            box-shadow: 0 0 10px #00c851;
+        }
+
+        .status-text {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .visualizer-container {
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin-bottom: 3rem;
+        }
+
+        .bar {
+            width: 6px;
+            height: 20px;
+            background: var(--primary);
+            border-radius: 3px;
+            transition: height 0.1s ease;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        button {
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .btn-start {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 10px 20px rgba(66, 133, 244, 0.3);
+        }
+
+        .btn-start:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(66, 133, 244, 0.4);
+            background: #5191f5;
+        }
+
+        .btn-start:active {
+            transform: translateY(0);
+        }
+
+        .btn-stop {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+
+        .btn-stop:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .transcript {
+            margin-top: 3rem;
+            padding: 1.5rem;
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            max-height: 200px;
+            overflow-y: auto;
+            text-align: left;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-dim);
+            display: none;
+        }
+
+        .transcript::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .transcript::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .ai-msg {
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .user-msg {
+            color: var(--text);
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+        }
+
+        /* Background animation */
+        .bg-blobs {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .blob {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: var(--primary-glow);
+            filter: blur(100px);
+            border-radius: 50%;
+            opacity: 0.2;
+            animation: move 20s infinite alternate;
+        }
+
+        .blob-1 {
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .blob-2 {
+            bottom: -100px;
+            right: -100px;
+            animation-delay: -5s;
+            background: #8e44ad;
+        }
+
+        @keyframes move {
+            from {
+                transform: translate(0, 0) scale(1);
+            }
+
+            to {
+                transform: translate(100px, 100px) scale(1.2);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <div class="container">
+        <h1>Gemini Live</h1>
+
+        <div class="status-container">
+            <div id="status-dot" class="status-dot"></div>
+            <span id="status-text" class="status-text">Disconnected</span>
+        </div>
+
+        <div class="visualizer-container" id="visualizer">
+            <!-- Bars will be added by JS -->
+        </div>
+
+        <div class="controls">
+            <button id="start-btn" class="btn-start">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                    <line x1="8" y1="22" x2="16" y2="22"></line>
+                </svg>
+                Start Conversation
+            </button>
+            <button id="stop-btn" class="btn-stop">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect>
+                </svg>
+                End Session
+            </button>
+        </div>
+
+        <div id="transcript" class="transcript"></div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const visualizer = document.getElementById('visualizer');
+        const transcript = document.getElementById('transcript');
+
+        let socket = null;
+        let audioContext = null;
+        let stream = null;
+        let processor = null;
+        let source = null;
+        let audioQueue = [];
+        let isPlaying = false;
+
+        // Create visualizer bars
+        for (let i = 0; i < 30; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            visualizer.appendChild(bar);
+        }
+        const bars = document.querySelectorAll('.bar');
+
+        async function startSession() {
+            try {
+                // Initialize Audio Context with hardware default
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                await audioContext.resume();
+
+                // Get Microphone Stream
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        channelCount: 1
+                    }
+                });
+                source = audioContext.createMediaStreamSource(stream);
+
+                // Load Audio Worklet
+                await audioContext.audioWorklet.addModule('audio-processor.js');
+                processor = new AudioWorkletNode(audioContext, 'audio-processor', {
+                    processorOptions: {
+                        sampleRate: audioContext.sampleRate
+                    }
+                });
+
+                processor.port.onmessage = (event) => {
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        const base64Data = btoa(String.fromCharCode(...new Uint8Array(event.data)));
+                        socket.send(json_msg("realtime_input", {
+                            media_chunks: [{
+                                data: base64Data,
+                                mime_type: "audio/pcm;rate=16000"
+                            }]
+                        }));
+                    }
+                    updateVisualizer();
+                };
+
+                source.connect(processor);
+                processor.connect(audioContext.destination);
+
+                // Connect WebSocket explicitly to port 8000
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const host = window.location.hostname;
+                socket = new WebSocket(`${protocol}//${host}:8000/ws`);
+
+                socket.onopen = () => {
+                    statusDot.classList.add('connected');
+                    statusText.innerText = 'Connected';
+                    startBtn.style.display = 'none';
+                    stopBtn.style.display = 'flex';
+                    transcript.style.display = 'block';
+                    addTranscript('System', 'Connected to Gemini Live. You can start talking!');
+                };
+
+                socket.onmessage = async (event) => {
+                    try {
+                        const response = JSON.parse(event.data);
+
+                        if (response.server_content) {
+                            const modelTurn = response.server_content.model_turn;
+                            if (modelTurn && modelTurn.parts) {
+                                for (const part of modelTurn.parts) {
+                                    if (part.inline_data) {
+                                        const audioData = part.inline_data.data;
+                                        playAudioChunk(audioData);
+                                    }
+                                    if (part.text) {
+                                        addTranscript('AI', part.text);
+                                    }
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Error parsing JSON:', e, event.data);
+                    }
+                };
+
+                socket.onclose = () => {
+                    stopSession();
+                };
+
+                socket.onerror = (error) => {
+                    console.error('WebSocket Error:', error);
+                    stopSession();
+                };
+
+            } catch (err) {
+                console.error('Error starting session:', err);
+                alert('Could not access microphone or connect to server.');
+            }
+        }
+
+        function stopSession() {
+            if (socket) socket.close();
+            if (stream) stream.getTracks().forEach(track => track.stop());
+            if (audioContext) audioContext.close();
+
+            statusDot.classList.remove('connected');
+            statusText.innerText = 'Disconnected';
+            startBtn.style.display = 'flex';
+            stopBtn.style.display = 'none';
+
+            bars.forEach(bar => bar.style.height = '20px');
+        }
+
+        function json_msg(type, data) {
+            const msg = {};
+            msg[type] = data;
+            return JSON.stringify(msg);
+        }
+
+        function addTranscript(role, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = role === 'AI' ? 'ai-msg' : 'user-msg';
+            msgDiv.innerHTML = `<strong>${role}:</strong> ${text}`;
+            transcript.appendChild(msgDiv);
+            transcript.scrollTop = transcript.scrollHeight;
+        }
+
+        function updateVisualizer() {
+            bars.forEach(bar => {
+                const height = 20 + Math.random() * 60;
+                bar.style.height = `${height}px`;
+            });
+        }
+
+        async function playAudioChunk(base64Data) {
+            const binaryString = atob(base64Data);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+
+            // Gemini returns 24kHz PCM16
+            const pcm16 = new Int16Array(bytes.buffer);
+            const float32 = new Float32Array(pcm16.length);
+            for (let i = 0; i < pcm16.length; i++) {
+                float32[i] = pcm16[i] / 32768.0;
+            }
+
+            const buffer = audioContext.createBuffer(1, float32.length, 24000);
+            buffer.getChannelData(0).set(float32);
+
+            const source = audioContext.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audioContext.destination);
+            source.start();
+        }
+
+        startBtn.addEventListener('click', startSession);
+        stopBtn.addEventListener('click', stopSession);
+    </script>
+</body>
+
+</html>
